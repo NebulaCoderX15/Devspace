@@ -112,13 +112,15 @@ async function login(req, res) {
             return res.status(404).json({ message: "User not found" });
         }
 
+        if (!verifyPassword(password, user.password)) {
+            return res.status(401).json({ message: "Invalid password" });
+        }
+
         if (!user.verified) {
             return res.status(403).json({ message: "User not verified" });
         }
 
-        if (!verifyPassword(password, user.password)) {
-            return res.status(401).json({ message: "Invalid password" });
-        }
+        
 
         const jwtSecret = getJwtSecret();
         const refreshToken = jwt.sign(
