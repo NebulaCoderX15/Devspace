@@ -3,6 +3,8 @@ import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
 import Session from "../models/session.model.js";
 import OTP from "../models/otp.model.js";
+import otpUtils from "../utils/otp.js";
+import sendEmail from "../services/email.service.js";
 
 const REFRESH_TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const OTP_EXPIRY_MS = 10 * 60 * 1000;
@@ -74,10 +76,10 @@ async function register(req, res) {
         const newUser = await User.create({
             username: normalizedUsername,
             email: normalizedEmail,
-            password: hashPassword(password)
+            passwordhashed: hashPassword(password)
         });
 
-        const otp = crypto.randomInt(100000, 1000000).toString();
+        const otp = otpUtils.createotp().toString();
         const hashedOtp = sha256(otp);
 
         await OTP.deleteMany({ email: normalizedEmail });
@@ -87,7 +89,8 @@ async function register(req, res) {
             otp: hashedOtp
         });
 
-        // TODO: Send OTP email once email service (src/services/email.service.js) is configured.
+        const html = otpUtils.sendotp(otp);
+        await sendEmail(normalizedEmail, "OTP Verification", `Your OTP is: ${otp}`, html);
 
         return res.status(201).json({
             message: "User registered successfully. Please verify your email."
